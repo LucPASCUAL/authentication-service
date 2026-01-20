@@ -1,0 +1,90 @@
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  db_user:
+    file: ./secrets/db_user.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
+
+services:
+
+  ##### POSTGRESQL SERVICE #####
+  postgres:
+    image: postgres:15
+    secrets:
+      - db_password
+      - db_user
+    environment:
+      POSTGRES_DB: authentication_service_db
+      POSTGRES_USER_FILE: /run/secrets/db_user
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - authentication_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $(cat /run/secrets/db_user) -d authentication_service_db"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  ##### CONSUL SERVICE #####
+  consul:
+    image: hashicorp/consul:1.22
+    # starts a Consul agent, which can be either a server or a client.
+    # -server: indicates that this agent will be a Consul server
+    # -node: sets the name of the node in the cluster
+    # -bootstrap-expect: specifies the number of servers to wait for when electing a leader
+    # -data-dir: where consul will store its persistent data
+    # -client=0.0.0.0: indicates that the agent accepts connections from any IP
+    # By default, Consul only listens on 127.0.0.1, so this allows other containers to communicate with it
+    command: >
+      agent
+      -server
+      -node=consul-server
+      -bootstrap-expect=1
+      -data-dir=/consul/data
+      -client=0.0.0.0
+
+    ports:
+      - "8500:8500"
+      - "8600:8600/tcp"
+
+    volumes:
+      - consul_data:/consul/data
+
+    networks:
+      - authentication_network
+    # --silent: prevent curl from displaying unnecessary information such as progress bar.
+    # --fail: returns an error code if the service doesn't respond correctly
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:8500/v1/status/leader"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  ##### AUTHENTICATION SERVICE #####
+  authentication-service:
+    build: .
+    secrets:
+      - db_user
+      - db_password
+      - jwt_secret
+    environment:
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+    ports:
+      - "8082:8082"
+    networks:
+      - authentication_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  consul_data:
+
+networks:
+  authentication_network:

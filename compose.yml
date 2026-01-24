@@ -11,6 +11,7 @@ services:
   ##### POSTGRESQL SERVICE #####
   postgres:
     image: postgres:15
+    container_name: auth-postgre
     secrets:
       - db_password
       - db_user
@@ -22,6 +23,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - authentication_network
+    # pg_isready checks whether the PostgreSQL database is ready to accept connections.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $(cat /run/secrets/db_user) -d authentication_service_db"]
       interval: 30s
@@ -31,8 +33,10 @@ services:
   ##### CONSUL SERVICE #####
   consul:
     image: hashicorp/consul:1.22
+    container_name: auth-hashicorp-consul
     # starts a Consul agent, which can be either a server or a client.
     # -server: indicates that this agent will be a Consul server
+    # -ui: enable user interface
     # -node: sets the name of the node in the cluster
     # -bootstrap-expect: specifies the number of servers to wait for when electing a leader
     # -data-dir: where consul will store its persistent data
@@ -41,6 +45,7 @@ services:
     command: >
       agent
       -server
+      -ui
       -node=consul-server
       -bootstrap-expect=1
       -data-dir=/consul/data
@@ -65,6 +70,7 @@ services:
 
   ##### AUTHENTICATION SERVICE #####
   authentication-service:
+    container_name: auth-service
     build: .
     secrets:
       - db_user

@@ -44,7 +44,7 @@ public class AuthenticationService {
             userRepository.save(user);
 
         } catch (DataIntegrityViolationException _) {
-            throw new UsernameAlreadyExistsException(credentials.username());
+            throw new UsernameAlreadyExistsException();
         }
         String jwtToken = jwtService.generateToken(user);
         return AuthenticationResponse.builder()

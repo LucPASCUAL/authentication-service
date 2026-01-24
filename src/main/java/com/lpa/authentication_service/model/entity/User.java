@@ -13,7 +13,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
@@ -74,17 +73,11 @@ public class User implements UserDetails {
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         Set<GrantedAuthority> authorities = new HashSet<>();
-        authorities.addAll(
-                roles.stream()
-                        .map(role -> new SimpleGrantedAuthority(role.getName()))
-                        .collect(Collectors.toSet())
-        );
-        authorities.addAll(
-                roles.stream()
-                        .flatMap(role -> role.getPrivileges().stream())
-                        .map(privilege -> new SimpleGrantedAuthority(privilege.getName()))
-                        .collect(Collectors.toSet())
-        );
+        roles.forEach(role -> {
+            authorities.add(new SimpleGrantedAuthority(role.getName()));
+            role.getPrivileges().forEach(privilege ->
+                    authorities.add(new SimpleGrantedAuthority(privilege.getName())));
+        });
         return authorities;
     }
 

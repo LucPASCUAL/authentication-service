@@ -3,7 +3,6 @@ package com.lpa.authentication_service.service.security;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -35,7 +34,7 @@ public class JwtService {
     /**
       * JWT expiration time in milliseconds (1 hour).
       */
-    private static final long EXPIRATION_TIME = TimeUnit.HOURS.toMillis(1);
+    private static final long EXPIRATION_TIME = TimeUnit.MINUTES.toMillis(30);
 
     /**
       * Generates a JWT for the given user details without extra claims.

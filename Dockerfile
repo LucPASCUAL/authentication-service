@@ -18,9 +18,9 @@ FROM amazoncorretto:25-jdk AS runtime
 WORKDIR /app
 
 COPY --from=build /app/target/*.jar authentication-service.jar
-COPY entrypoint.sh entrypoint.sh
+COPY entrypoint.sh ./
 
-# Add execution rights to the entrypoint.sh script.
+# Add execution rights to the entrypoint script
 RUN chmod +x entrypoint.sh
 
 ENTRYPOINT ["./entrypoint.sh"]

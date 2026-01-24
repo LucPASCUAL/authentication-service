@@ -1,5 +1,6 @@
 package com.lpa.authentication_service.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lpa.authentication_service.model.constants.EntityColumn;
 import jakarta.persistence.*;
 import lombok.*;
@@ -29,6 +30,7 @@ public class Privilege {
     private String description;
 
     @ManyToMany(mappedBy = "privileges")
+    @JsonIgnore //ignore this field during deserialization to avoid infinite loops
     private Set<Role> roles = new HashSet<>();
 
     @CreationTimestamp

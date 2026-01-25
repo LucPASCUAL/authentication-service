@@ -1,0 +1,60 @@
+name: CI/CD for the Spring Boot authentication service
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the code #Clone the git repo in the runner
+        uses: actions/checkout@v6
+
+      - name: Setup Java #Install Java (amazon-corretto distribution)
+        uses: actions/setup-java@v5.2.0
+        with:
+          distribution: 'corretto'
+          java-version: 25
+          cache: maven #Use GitHub Actions' internal cache to store the .m2 repository, to avoid downloading
+                       #dependencies every time
+
+      - name: Install Docker Compose
+        run: |  #uname provides information about the system (for example, uname -s displays 'Linux')
+          sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+          sudo chmod +x /usr/local/bin/docker-compose
+          docker-compose --version
+
+      - name: Build the Spring Boot application
+        run: mvn clean install -B
+
+      - name: Create secrets files
+        #Creates secret files with GitHub secrets
+        run: |
+          mkdir -p ./secrets
+          echo "${{ secrets.DB_USER }}" > ./secrets/db_user.txt
+          echo "${{ secrets.DB_PASSWORD }}" > ./secrets/db_password.txt
+          echo "${{ secrets.JWT_SECRET }}" > ./secrets/jwt_secret.txt
+
+      - name: Launch Docker Compose
+        run: docker-compose up -d
+
+      - name: Wait for Postgres #Not necessary if the repositories in the JUnit tests are mocked
+        #Retry every 5 seconds until it succeeds
+        run: |
+          echo "Waiting for PostgreSQL..."
+          until docker exec auth-postgre pg_isready -U $(cat ./secrets/db_user.txt) -d authentication_service_db; do
+            echo "PostgreSQL not ready, waiting 5 seconds..."
+            sleep 5 
+          done
+          echo "PostgreSQL is ready!"
+
+      - name: Run JUnit tests
+        run: mvn verify -B
+
+      - name: Stop Docker Compose
+        run: docker-compose down

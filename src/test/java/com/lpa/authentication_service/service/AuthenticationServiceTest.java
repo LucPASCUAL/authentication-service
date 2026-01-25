@@ -4,15 +4,16 @@ import com.lpa.authentication_service.exception.UsernameAlreadyExistsException;
 import com.lpa.authentication_service.exception.role.RoleNotFoundException;
 import com.lpa.authentication_service.model.AuthenticationResponse;
 import com.lpa.authentication_service.model.Credentials;
+import com.lpa.authentication_service.model.dto.UserDto;
 import com.lpa.authentication_service.model.entity.Role;
 import com.lpa.authentication_service.model.entity.User;
 import com.lpa.authentication_service.model.enums.RoleEnum;
+import com.lpa.authentication_service.model.mapper.UserMapper;
 import com.lpa.authentication_service.repository.RoleRepository;
 import com.lpa.authentication_service.repository.UserRepository;
 import com.lpa.authentication_service.service.security.AuthenticationService;
 import com.lpa.authentication_service.service.security.CustomUserDetailsService;
 import com.lpa.authentication_service.service.security.JwtService;
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,7 +22,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import utils.TestUtils;
 
+import java.io.IOException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,7 +34,6 @@ import static org.mockito.Mockito.*;
 /**
   * Unit tests for {@link AuthenticationService}
   */
-@Slf4j
 @ExtendWith(MockitoExtension.class)
 class AuthenticationServiceTest {
 
@@ -42,19 +44,27 @@ class AuthenticationServiceTest {
     private JwtService jwtService;
 
     @Mock
-    private PasswordEncoder passwordEncoder;
-
-    @Mock
     private UserRepository userRepository;
 
     @Mock
     private RoleRepository roleRepository;
 
     @Mock
-    private AuthenticationManager authenticationManager;
+    private UserMapper userMapper;
+
+    @Mock
+    private AuthenticationManager authManager;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
 
     @InjectMocks
     private AuthenticationService authenticationService;
+
+    private final Role userRole = Role.builder()
+            .name(RoleEnum.ROLE_USER.name())
+            .build();
 
     /**
       * Check the {@link AuthenticationService#register(Credentials)} method when credentials are validated
@@ -63,67 +73,51 @@ class AuthenticationServiceTest {
       * @throws RoleNotFoundException when role not found in database (never thrown here)
       */
     @Test
-    void register_whenValidCredentials_thenReturnJwtToken() throws UsernameAlreadyExistsException, RoleNotFoundException {
-        Credentials credentials = Credentials.builder()
-                .username("test")
-                .password("test123")
-                .build();
-        Role userRole = Role.builder()
-                .name(RoleEnum.ROLE_USER.name())
-                .build();
+    void register_whenUserDoesNotExist_thenReturnUserCreated() throws UsernameAlreadyExistsException, RoleNotFoundException, IOException {
+        Credentials credentialsMock = TestUtils.getMock("credentials-mock.json", Credentials.class);
+        User userCreatedMock = TestUtils.getMock("user-entity-mock.json", User.class);
+        UserDto userDtoMock = TestUtils.getMock("user-dto-mock.json", UserDto.class);
+
         when(roleRepository.findByNameIgnoreCase(RoleEnum.ROLE_USER.name()))
                 .thenReturn(Optional.of(userRole));
-        when(passwordEncoder.encode("test123")).thenReturn("test123-hashed");
-        when(jwtService.generateToken(any(User.class))).thenReturn("jwt-token");
-        AuthenticationResponse authResponse = authenticationService.register(credentials);
-        assertNotNull(authResponse);
-        assertEquals("jwt-token", authResponse.token());
-        log.info("The user has been successfully registered, and the JWT token has been sent to him.");
+        when(passwordEncoder.encode(credentialsMock.password())).thenReturn("password-hashed");
+        when(userRepository.save(any(User.class))).thenReturn(userCreatedMock);
+        when(userMapper.toDto(any(User.class))).thenReturn(userDtoMock);
+        UserDto userDto = authenticationService.register(credentialsMock);
+        assertNotNull(userDto);
+        assertEquals(userCreatedMock.getUsername(), userDto.username());
     }
 
     /**
       * Check the {@link AuthenticationService#register(Credentials)} method where user already exists in the database
-      *
-      * @throws UsernameAlreadyExistsException when user already exists in the database
-      * @throws RoleNotFoundException when role not found in database (never thrown here)
       */
     @Test
-    void register_whenUserAlreadyExists_mustThrowUsernameAlreadyExistsException() throws UsernameAlreadyExistsException, RoleNotFoundException {
-        Credentials credentials = Credentials.builder()
-                .username("test")
-                .password("test123")
-                .build();
-        Role userRole = Role.builder()
-                .name(RoleEnum.ROLE_USER.name())
-                .build();
+    void register_whenUserAlreadyExists_mustThrowUsernameAlreadyExistsException() throws IOException {
+        Credentials credentialsMock = TestUtils.getMock("credentials-mock.json", Credentials.class);
+
         when(roleRepository.findByNameIgnoreCase(RoleEnum.ROLE_USER.name()))
                 .thenReturn(Optional.of(userRole));
-        when(passwordEncoder.encode("test123")).thenReturn("test123-hashed");
+        when(passwordEncoder.encode(credentialsMock.password())).thenReturn("password-hashed");
         doThrow(new DataIntegrityViolationException("duplicate key"))
                 .when(userRepository)
                 .save(any(User.class));
         assertThrows(UsernameAlreadyExistsException.class,
-                () -> authenticationService.register(credentials));
+                () -> authenticationService.register(credentialsMock));
     }
 
     /**
       * Check the {@link AuthenticationService#authenticate(Credentials)} method
       */
     @Test
-    void login_mustReturnJwtToken() {
-        Credentials credentials = Credentials.builder()
-                .username("test")
-                .password("test123")
-                .build();
-        User user = User.builder()
-                .username("test")
-                .password("test123")
-                .build();
-        when(customUserDetailsService.loadUserByUsername("test")).thenReturn(user);
-        when(jwtService.generateToken(user)).thenReturn("jwt-token");
-        AuthenticationResponse authResponse = authenticationService.authenticate(credentials);
+    void login_mustReturnJwtToken() throws IOException {
+        Credentials credentialsMock = TestUtils.getMock("credentials-mock.json", Credentials.class);
+        User userMock = TestUtils.getMock("user-entity-mock.json", User.class);
+
+        when(customUserDetailsService.loadUserByUsername(credentialsMock.username())).thenReturn(userMock);
+        when(jwtService.generateToken(userMock)).thenReturn("jwt-token");
+        AuthenticationResponse authResponse = authenticationService.authenticate(credentialsMock);
         assertNotNull(authResponse);
         assertEquals("jwt-token", authResponse.token());
-        log.info("The user has been successfully authenticated, and the JWT token has been sent to him.");
     }
+
 }

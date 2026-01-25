@@ -1,7 +1,6 @@
 package com.lpa.authentication_service.service;
 
 import com.lpa.authentication_service.service.security.JwtService;
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.User;
@@ -14,7 +13,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Slf4j
+/**
+  * Unit tests for {@link JwtService}
+  */
 @SpringJUnitConfig(classes = JwtService.class)
 @TestPropertySource(properties = "JWT_SECRET_FILE=src/test/resources/jwt-secret-mock.txt")
 class JwtServiceTest {
@@ -22,48 +23,57 @@ class JwtServiceTest {
     @Autowired
     private JwtService jwtService;
 
+    private final UserDetails user = User.withUsername("test")
+            .password("test123")
+            .build();
+
+    /**
+      * Testing JWT token generation
+      */
     @Test
     void generateToken_mustReturnJwtToken() {
-        String token = getFakeJwtToken();
-        assertNotNull(token);
-        log.info("Token has been successfully generated!");
+        String jwtToken = jwtService.generateToken(user);
+        assertNotNull(jwtToken);
     }
 
+    /**
+      * Testing JWT token generation with extra claims
+      */
     @Test
     void generateTokenWithExtraClaims_mustReturnJwtToken() {
         Map<String, Object> extraClaims = Map.of(
                 "roles", List.of("ROLE_ADMIN")
         );
-        String jwtToken = getFakeJwtToken(extraClaims);
+        String jwtToken = jwtService.generateToken(extraClaims, user);
         assertNotNull(jwtToken);
         List<String> roles = jwtService.extractClaim(jwtToken, claims ->
-                (List<String>) claims.get("roles"));
+                ((List<?>) claims.get("roles")).stream()
+                        .map(String::valueOf)
+                        .toList()
+        );
         assertNotNull(roles);
         assertTrue(roles.contains("ROLE_ADMIN"), "ROLE_ADMIN must be contained in roles");
     }
 
+    /**
+      * Testing JWT token generation and username extraction
+      */
     @Test
     void extractUsername_mustReturnUsernameInTheJwtToken() {
-        log.info("Username extracted must be 'test'");
-        String jwtToken = getFakeJwtToken();
+        String jwtToken = jwtService.generateToken(user);
         assertNotNull(jwtToken);
         String username = jwtService.extractUsername(jwtToken);
-        log.info("The extracted username is '{}'", username);
-        assertEquals("test", username);
+        assertEquals(user.getUsername(), username);
     }
 
-    private String getFakeJwtToken() {
-        UserDetails user = User.withUsername("test")
-                .password("test123")
-                .build();
-        return jwtService.generateToken(user);
+    /**
+      * Tests whether JWT token is valid
+      */
+    @Test
+    void checkToken_mustReturnTrueIsTokenIsValid() {
+        String jwtToken = jwtService.generateToken(user);
+        assertNotNull(jwtToken);
+        boolean tokenIsValid = jwtService.isTokenValid(jwtToken, user);
+        assertTrue(tokenIsValid);
     }
-
-    private String getFakeJwtToken(Map<String, Object> extraClaims) {
-        UserDetails user = User.withUsername("test")
-                .password("test123")
-                .build();
-        return jwtService.generateToken(extraClaims, user);
-    }
-
 }

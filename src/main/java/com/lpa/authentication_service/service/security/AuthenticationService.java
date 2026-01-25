@@ -4,9 +4,11 @@ import com.lpa.authentication_service.exception.role.RoleNotFoundException;
 import com.lpa.authentication_service.exception.UsernameAlreadyExistsException;
 import com.lpa.authentication_service.model.AuthenticationResponse;
 import com.lpa.authentication_service.model.Credentials;
+import com.lpa.authentication_service.model.dto.UserDto;
 import com.lpa.authentication_service.model.entity.Role;
 import com.lpa.authentication_service.model.entity.User;
 import com.lpa.authentication_service.model.enums.RoleEnum;
+import com.lpa.authentication_service.model.mapper.UserMapper;
 import com.lpa.authentication_service.repository.RoleRepository;
 import com.lpa.authentication_service.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,8 +31,17 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final CustomUserDetailsService customUserDetailsService;
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
-    public AuthenticationResponse register(Credentials credentials) throws RoleNotFoundException, UsernameAlreadyExistsException {
+    /**
+      * Create a user in the database if it doesn't exist
+      *
+      * @param credentials the {@link Credentials}
+      * @return the new user as {@link User}
+      * @throws RoleNotFoundException if the default role hasn't been found
+      * @throws UsernameAlreadyExistsException if the user already exist in the database
+      */
+    public UserDto register(Credentials credentials) throws RoleNotFoundException, UsernameAlreadyExistsException {
         Role userRole = roleRepository.findByNameIgnoreCase(RoleEnum.ROLE_USER.name())
                 .orElseThrow(() -> new RoleNotFoundException(RoleEnum.ROLE_USER.name())
                 );
@@ -46,10 +57,7 @@ public class AuthenticationService {
         } catch (DataIntegrityViolationException _) {
             throw new UsernameAlreadyExistsException();
         }
-        String jwtToken = jwtService.generateToken(user);
-        return AuthenticationResponse.builder()
-                .token(jwtToken)
-                .build();
+        return userMapper.toDto(user);
     }
 
     public AuthenticationResponse authenticate(Credentials credentials) {

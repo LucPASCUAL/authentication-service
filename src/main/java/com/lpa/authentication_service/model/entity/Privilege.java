@@ -7,7 +7,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -36,12 +36,12 @@ public class Privilege {
     @CreationTimestamp
     @Column(updatable = false, name = "created_at")
     @Setter(AccessLevel.NONE)
-    private LocalDate createdDate;
+    private LocalDateTime createdDate;
 
     @UpdateTimestamp
     @Column(name = "updated_at")
     @Setter(AccessLevel.NONE)
-    private LocalDate updatedDate;
+    private LocalDateTime updatedDate;
 
     @Builder
     public Privilege(String name) {

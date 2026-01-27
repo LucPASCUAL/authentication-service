@@ -78,8 +78,10 @@ services:
       - jwt_secret
     environment:
       JWT_SECRET_FILE: /run/secrets/jwt_secret
+      JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
     ports:
       - "8082:8082"
+      - "5005:5005"
     networks:
       - authentication_network
     depends_on:

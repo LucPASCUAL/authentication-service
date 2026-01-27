@@ -3,13 +3,11 @@ package com.lpa.authentication_service.service;
 import com.lpa.authentication_service.exception.ResponseBodyIsEmptyException;
 import com.lpa.authentication_service.exception.privilege.PrivilegeIsNotUniqueException;
 import com.lpa.authentication_service.exception.privilege.PrivilegeNotFoundException;
-import com.lpa.authentication_service.exception.role.RoleNotFoundException;
 import com.lpa.authentication_service.model.dto.SuccessRemovalDto;
 import com.lpa.authentication_service.model.dto.privilege.PrivilegeDto;
 import com.lpa.authentication_service.model.dto.privilege.PrivilegeToCreateDto;
 import com.lpa.authentication_service.model.dto.privilege.PrivilegeToUpdateDto;
 import com.lpa.authentication_service.model.entity.Privilege;
-import com.lpa.authentication_service.model.entity.Role;
 import com.lpa.authentication_service.model.mapper.PrivilegeMapper;
 import com.lpa.authentication_service.repository.PrivilegeRepository;
 import com.lpa.authentication_service.utils.JsonUtils;
@@ -21,7 +19,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -73,9 +70,10 @@ public class PrivilegeService {
 
         Privilege privilege;
         try {
-            privilege = privilegeRepository.save(
-                    privilegeMapper.toEntity(privilegeToCreateDto)
-            );
+            privilege = privilegeMapper.toEntity(privilegeToCreateDto);
+            ServiceUtils.PrivilegeService.normalizePrivilegeName(privilege);
+            privilegeRepository.save(privilege);
+
         } catch (DataIntegrityViolationException _) {
             throw new PrivilegeIsNotUniqueException(privilegeToCreateDto.name());
         }
@@ -101,6 +99,7 @@ public class PrivilegeService {
                 .orElseThrow(() -> new PrivilegeNotFoundException(id));
         PrivilegeToUpdateDto privilegeToUpdateDto = JsonUtils.convertBodyToObject(body, PrivilegeToUpdateDto.class);
         privilegeMapper.updateEntity(privilegeTargetted, privilegeToUpdateDto);
+        ServiceUtils.PrivilegeService.normalizePrivilegeName(privilegeTargetted);
         return privilegeMapper.toDto(privilegeTargetted);
     }
 

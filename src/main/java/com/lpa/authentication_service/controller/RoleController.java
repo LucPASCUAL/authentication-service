@@ -1,9 +1,12 @@
 package com.lpa.authentication_service.controller;
 
 import com.lpa.authentication_service.exception.ResponseBodyIsEmptyException;
+import com.lpa.authentication_service.exception.privilege.PrivilegeAlreadyAssociatedException;
+import com.lpa.authentication_service.exception.privilege.PrivilegeNotFoundException;
 import com.lpa.authentication_service.exception.role.RoleIsNotUniqueException;
 import com.lpa.authentication_service.exception.role.RoleNotFoundException;
 import com.lpa.authentication_service.model.dto.SuccessRemovalDto;
+import com.lpa.authentication_service.model.dto.role.PrivilegesToAssociate;
 import com.lpa.authentication_service.model.dto.role.RoleDto;
 import com.lpa.authentication_service.model.dto.role.RoleToCreateDto;
 import com.lpa.authentication_service.service.RoleService;
@@ -70,7 +73,7 @@ public class RoleController {
       */
     @PostMapping
     public ResponseEntity<RoleDto> createRole(
-            @Valid @RequestBody RoleToCreateDto roleToCreateDto) throws RoleIsNotUniqueException {
+            @Valid @RequestBody RoleToCreateDto roleToCreateDto) throws RoleIsNotUniqueException, PrivilegeNotFoundException {
         RoleDto roleDto = roleService.createRole(roleToCreateDto);
         URI location = ControllerUtils.getUriForCreatedResource(roleDto.id());
         return ResponseEntity.created(location).body(roleDto);
@@ -106,5 +109,13 @@ public class RoleController {
             throws RoleNotFoundException {
         SuccessRemovalDto successRemovalDto = roleService.deleteRole(id);
         return ResponseEntity.ok(successRemovalDto);
+    }
+
+    @PostMapping("/{id}/privileges")
+    public ResponseEntity<RoleDto> addPrivileges(@PathVariable Long id,
+                                                 @RequestBody @Valid PrivilegesToAssociate privilegesToAssociateDto)
+            throws ResponseBodyIsEmptyException, RoleNotFoundException, PrivilegeNotFoundException, PrivilegeAlreadyAssociatedException {
+        RoleDto roleDto = roleService.addPrivileges(privilegesToAssociateDto, id);
+        return ResponseEntity.ok(roleDto);
     }
 }

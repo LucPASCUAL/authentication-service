@@ -1,6 +1,7 @@
 package com.lpa.authentication_service.controller.handler;
 
 import com.lpa.authentication_service.exception.*;
+import com.lpa.authentication_service.exception.privilege.PrivilegeAlreadyAssociatedException;
 import com.lpa.authentication_service.exception.privilege.PrivilegeIsNotUniqueException;
 import com.lpa.authentication_service.exception.privilege.PrivilegeNotFoundException;
 import com.lpa.authentication_service.exception.role.RoleIsNotUniqueException;
@@ -43,7 +44,8 @@ public class GlobalExceptionHandler {
             RoleNotFoundException.class, HttpStatus.NOT_FOUND,
             RoleIsNotUniqueException.class, HttpStatus.CONFLICT,
             PrivilegeNotFoundException.class, HttpStatus.NOT_FOUND,
-            PrivilegeIsNotUniqueException.class, HttpStatus.CONFLICT
+            PrivilegeIsNotUniqueException.class, HttpStatus.CONFLICT,
+            PrivilegeAlreadyAssociatedException.class, HttpStatus.CONFLICT
     );
 
     @ExceptionHandler(Exception.class)

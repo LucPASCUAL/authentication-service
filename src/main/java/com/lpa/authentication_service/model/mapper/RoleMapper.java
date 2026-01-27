@@ -25,11 +25,13 @@ public interface RoleMapper {
     RoleDto toDto(Role role);
 
     /**
-      * Convert a {@link RoleToCreateDto} to {@link Role} entity (used in the {@link RoleService#createRole(RoleToCreateDto)} method)
+      * Convert a {@link RoleToCreateDto} to {@link Role} entity (used in the {@link RoleService#createRole(RoleToCreateDto)} method)<br />
+      * Ignore privileges because when cannot convert from a {@link java.util.Set<String>} privileges to a {@link java.util.Set<com.lpa.authentication_service.model.entity.Privilege>}
       *
       * @param roleToCreateDto {@link RoleToCreateDto}
       * @return {@link Role} entity
       */
+    @Mapping(target = "privileges", ignore = true)
     Role toEntity(RoleToCreateDto roleToCreateDto);
 
     /**

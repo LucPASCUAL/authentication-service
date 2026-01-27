@@ -3,8 +3,8 @@ package com.lpa.authentication_service.model.entity;
 import com.lpa.authentication_service.model.constants.EntityColumn;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -44,12 +44,12 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private boolean isEnable;
 
-    @CreationTimestamp
+    @CreatedDate
     @Column(name = EntityColumn.Common.CREATED_AT, updatable = false)
     @Setter(AccessLevel.NONE)
     private LocalDate createdDate;
 
-    @UpdateTimestamp
+    @LastModifiedDate
     @Column(name = EntityColumn.Common.UPDATED_AT)
     @Setter(AccessLevel.NONE)
     private LocalDate updatedDate;

@@ -15,7 +15,7 @@ public record ErrorResponse(int status, String method, String error, String mess
       * <ul>
       *  <li>status: the HTTP response code</li>
       *  <li>method: the HTTP method</li>
-      *  <li>error: the text associated with the HTTP code</li>
+      *  <li>error: the text associated with the HTTP code</li>o
       *  <li>message: the error description</li>
       *  <li>path: the path of the request</li>
       *  <li>timestamp: the current date/time</li>

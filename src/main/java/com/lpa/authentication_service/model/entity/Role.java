@@ -4,10 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lpa.authentication_service.model.constants.EntityColumn;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -48,20 +48,22 @@ public class Role {
     )
     private Set<Privilege> privileges = new HashSet<>();
 
-    @CreationTimestamp
+    @CreatedDate
     @Column(name = EntityColumn.Common.CREATED_AT, updatable = false)
     @Setter(AccessLevel.NONE)
-    private LocalDate createdDate;
+    private LocalDateTime createdDate;
 
-    @UpdateTimestamp
+    @LastModifiedDate
     @Column(name = EntityColumn.Common.UPDATED_AT)
     @Setter(AccessLevel.NONE)
-    private LocalDate updatedDate;
+    private LocalDateTime updatedDate;
 
     @Builder
-    public Role(String name, Set<Privilege> privileges) {
+    public Role(String name, String description, Set<Privilege> privileges) {
         this.name = name;
-        this.privileges = privileges;
+        this.description = description;
+        if (privileges != null)
+            this.privileges = privileges;
     }
 
     public void addPrivilege(Privilege privilege) {

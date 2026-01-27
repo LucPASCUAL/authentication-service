@@ -1,14 +1,19 @@
 package com.lpa.authentication_service.service;
 
 import com.lpa.authentication_service.exception.ResponseBodyIsEmptyException;
+import com.lpa.authentication_service.exception.privilege.PrivilegeAlreadyAssociatedException;
+import com.lpa.authentication_service.exception.privilege.PrivilegeNotFoundException;
 import com.lpa.authentication_service.exception.role.RoleIsNotUniqueException;
 import com.lpa.authentication_service.exception.role.RoleNotFoundException;
 import com.lpa.authentication_service.model.dto.SuccessRemovalDto;
+import com.lpa.authentication_service.model.dto.role.PrivilegesToAssociate;
 import com.lpa.authentication_service.model.dto.role.RoleDto;
 import com.lpa.authentication_service.model.dto.role.RoleToCreateDto;
 import com.lpa.authentication_service.model.dto.role.RoleToUpdateDto;
+import com.lpa.authentication_service.model.entity.Privilege;
 import com.lpa.authentication_service.model.entity.Role;
 import com.lpa.authentication_service.model.mapper.RoleMapper;
+import com.lpa.authentication_service.repository.PrivilegeRepository;
 import com.lpa.authentication_service.repository.RoleRepository;
 import com.lpa.authentication_service.utils.JsonUtils;
 import com.lpa.authentication_service.utils.RepositoryUtils;
@@ -18,9 +23,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
   * Service layer responsible for managing {@link Role} entities. <br />
@@ -39,6 +44,7 @@ import java.util.function.Supplier;
 public class RoleService {
 
     private final RoleRepository roleRepository;
+    private final PrivilegeRepository privilegeRepository;
     private final RoleMapper roleMapper;
 
     /**
@@ -66,11 +72,13 @@ public class RoleService {
       * @return the created role as {@link RoleDto}
       * @throws RoleIsNotUniqueException if a role with the same name already exists
       */
-    public RoleDto createRole(RoleToCreateDto roleToCreateDto) throws RoleIsNotUniqueException {
+    public RoleDto createRole(RoleToCreateDto roleToCreateDto) throws RoleIsNotUniqueException, PrivilegeNotFoundException {
         Role role;
+        Set<Privilege> privilegesToAssociate = getPrivileges(roleToCreateDto.privileges());
         try {
             role = roleMapper.toEntity(roleToCreateDto);
             ServiceUtils.RoleService.normalizeRoleName(role);
+            privilegesToAssociate.forEach(role::addPrivilege);
             roleRepository.save(role);
 
         } catch (DataIntegrityViolationException _) {
@@ -116,6 +124,20 @@ public class RoleService {
         return SuccessRemovalDto.of(id);
     }
 
+    @Transactional
+    public RoleDto addPrivileges(PrivilegesToAssociate privilegesToAssociate, Long id) throws RoleNotFoundException,
+            PrivilegeNotFoundException, PrivilegeAlreadyAssociatedException {
+        Role roleTargetted = getRoleByParam(id, null, true);
+        Set<Privilege> privileges = getPrivileges(privilegesToAssociate.privileges());
+        privileges.removeIf(privilegeToAssociate -> roleTargetted.getPrivileges().stream()
+                .anyMatch(privilege -> privilege.getName().equals(privilegeToAssociate.getName()))
+        );
+        if (privileges.isEmpty())
+            throw new PrivilegeAlreadyAssociatedException();
+        privileges.forEach(roleTargetted::addPrivilege);
+        return roleMapper.toDto(roleTargetted);
+    }
+
     /**
       * Retrieves a {@link Role} entity by its ID or name.
       * This method delegates the lookup to {@link RepositoryUtils.Common#findByParam(Supplier, Supplier, boolean)}
@@ -140,5 +162,26 @@ public class RoleService {
                 ? new RoleNotFoundException(id)
                 : new RoleNotFoundException(name)
         );
+    }
+
+    /**
+      * Find {@link Privilege} entities to associate with the {@link Role} entity
+      *
+      * @param privilegeNames a {@link Set} of privilege names to find
+      * @return a {@link Set} of {@link Privilege} entities found, an empty {@link Set} otherwise
+      */
+    private Set<Privilege> getPrivileges(Set<String> privilegeNames) throws PrivilegeNotFoundException {
+        if (privilegeNames == null || privilegeNames.isEmpty())
+            return Set.of();
+        Set<String> privilegesNamesNormalized = privilegeNames.stream()
+                .map(ServiceUtils.PrivilegeService::normalizeName)
+                .collect(Collectors.toSet());
+        Set<Privilege> privilegesFound = privilegeRepository.findAllByNameIn(privilegesNamesNormalized);
+        privilegesNamesNormalized.removeIf(privilege -> privilegesFound.stream()
+                .anyMatch(privilegeFound -> privilegeFound.getName().equals(privilege))
+        );
+        if (!privilegesNamesNormalized.isEmpty())
+            throw new PrivilegeNotFoundException(privilegesNamesNormalized);
+        return privilegesFound;
     }
 }

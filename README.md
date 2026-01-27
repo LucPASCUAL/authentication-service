@@ -76,7 +76,7 @@ mvn test
      - the endpoint called
      - a timestamp
      - a cause if it exists
-`
+
 > ℹ️ **Information:** If you want to have a different code than Internal Error for your exception, If you want to have a different code than Internal Error for your exception, 
 > add the mapping to the EXCEPTION_STATUS_MAP map in the GlobalExceptionHandler class.
 
@@ -96,7 +96,7 @@ From the project directory, run the following command:
 docker composer up --build
 ```
 This will create 3 containers:
- - **auth-postgre***: for the PostgreSQL database
+ - **auth-postgre**: for the PostgreSQL database
  - **auth-consul**: for the HashiCorp Consul service
  - **auth-service**: for the Spring Boot microservice
 

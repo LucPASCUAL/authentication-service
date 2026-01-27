@@ -5,6 +5,7 @@ import com.lpa.authentication_service.exception.privilege.PrivilegeIsNotUniqueEx
 import com.lpa.authentication_service.exception.privilege.PrivilegeNotFoundException;
 import com.lpa.authentication_service.model.dto.SuccessRemovalDto;
 import com.lpa.authentication_service.model.dto.privilege.PrivilegeDto;
+import com.lpa.authentication_service.model.dto.privilege.PrivilegeForUpdatingDto;
 import com.lpa.authentication_service.model.dto.privilege.PrivilegeToCreateDto;
 import com.lpa.authentication_service.service.PrivilegeService;
 import com.lpa.authentication_service.utils.ControllerUtils;
@@ -76,6 +77,22 @@ public class PrivilegeController {
 
     /**
       * Updates an existing privilege.<br />
+      *
+      * @param privilegeForUpdatingDto the {@link PrivilegeForUpdatingDto} used for the update
+      * @param id the ID of the privilege to be updated
+      * @return {@link ResponseEntity} containing the updated {@link PrivilegeDto}
+      * @throws PrivilegeNotFoundException if the privilege doesn't exist
+      */
+    @PutMapping("/{id}")
+    public ResponseEntity<PrivilegeDto> updatePrivilege(@RequestBody @Valid PrivilegeForUpdatingDto privilegeForUpdatingDto,
+                                                        @PathVariable Long id)
+            throws PrivilegeNotFoundException  {
+        PrivilegeDto privilegeDto = privilegeService.updatePrivilege(privilegeForUpdatingDto, id);
+        return ResponseEntity.ok(privilegeDto);
+    }
+
+    /**
+      * Updates an existing privilege.<br />
       * We use a {@link Map} because we don't want to send a request to the database
       * when the JSON body is empty
       *
@@ -85,10 +102,10 @@ public class PrivilegeController {
       * @throws ResponseBodyIsEmptyException if the request body is empty
       * @throws PrivilegeNotFoundException if the privilege doesn't exist
       */
-    @PutMapping("/{id}")
-    public ResponseEntity<PrivilegeDto> updatePrivilege(@RequestBody Map<String, Object> body, @PathVariable Long id)
+    @PatchMapping("/{id}")
+    public ResponseEntity<PrivilegeDto> updatePrivilegePartially(@RequestBody Map<String, Object> body, @PathVariable Long id)
             throws ResponseBodyIsEmptyException, PrivilegeNotFoundException  {
-        PrivilegeDto privilegeDto = privilegeService.updatePrivilege(body, id);
+        PrivilegeDto privilegeDto = privilegeService.updatePrivilegePartially(body, id);
         return ResponseEntity.ok(privilegeDto);
     }
 

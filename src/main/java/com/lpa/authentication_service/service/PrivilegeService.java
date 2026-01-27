@@ -5,15 +5,14 @@ import com.lpa.authentication_service.exception.privilege.PrivilegeIsNotUniqueEx
 import com.lpa.authentication_service.exception.privilege.PrivilegeNotFoundException;
 import com.lpa.authentication_service.model.dto.SuccessRemovalDto;
 import com.lpa.authentication_service.model.dto.privilege.PrivilegeDto;
+import com.lpa.authentication_service.model.dto.privilege.PrivilegeForUpdatingDto;
 import com.lpa.authentication_service.model.dto.privilege.PrivilegeToCreateDto;
-import com.lpa.authentication_service.model.dto.privilege.PrivilegeToUpdateDto;
 import com.lpa.authentication_service.model.entity.Privilege;
 import com.lpa.authentication_service.model.mapper.PrivilegeMapper;
 import com.lpa.authentication_service.repository.PrivilegeRepository;
 import com.lpa.authentication_service.utils.JsonUtils;
 import com.lpa.authentication_service.utils.RepositoryUtils;
 import com.lpa.authentication_service.utils.ServiceUtils;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -81,7 +80,25 @@ public class PrivilegeService {
     }
 
     /**
-      * Updates an existing privilege. <br />
+     * Updates an existing privilege partially. <br />
+     * Only the fields present in the request body will be updated.
+     *
+     * @param privilegeForUpdatingDto a {@link PrivilegeForUpdatingDto} used for the update
+     * @param id   the id of the {@link Privilege} entity to update partially
+     * @return the updated privilege as a {@link PrivilegeDto}
+     * @throws PrivilegeNotFoundException   if the privilege doesn't exist
+     */
+    public PrivilegeDto updatePrivilege(PrivilegeForUpdatingDto privilegeForUpdatingDto, Long id) throws PrivilegeNotFoundException {
+        Privilege privilegeTargetted = privilegeRepository.findById(id)
+                .orElseThrow(() -> new PrivilegeNotFoundException(id));
+        privilegeMapper.updateEntity(privilegeTargetted, privilegeForUpdatingDto);
+        ServiceUtils.PrivilegeService.normalizePrivilegeName(privilegeTargetted);
+        privilegeRepository.save(privilegeTargetted);
+        return privilegeMapper.toDto(privilegeTargetted);
+    }
+
+    /**
+      * Updates an existing privilege partially. <br />
       * Only the fields present in the request body will be updated.
       *
       * @param body a map representing the JSON request body
@@ -90,16 +107,16 @@ public class PrivilegeService {
       * @throws ResponseBodyIsEmptyException if the request body is empty
       * @throws PrivilegeNotFoundException   if the privilege doesn't exist
       */
-    @Transactional
-    public PrivilegeDto updatePrivilege(Map<String, Object> body, Long id)
+    public PrivilegeDto updatePrivilegePartially(Map<String, Object> body, Long id)
             throws ResponseBodyIsEmptyException, PrivilegeNotFoundException {
         if (body.isEmpty())
             throw new ResponseBodyIsEmptyException();
         Privilege privilegeTargetted = privilegeRepository.findById(id)
                 .orElseThrow(() -> new PrivilegeNotFoundException(id));
-        PrivilegeToUpdateDto privilegeToUpdateDto = JsonUtils.convertBodyToObject(body, PrivilegeToUpdateDto.class);
-        privilegeMapper.updateEntity(privilegeTargetted, privilegeToUpdateDto);
+        PrivilegeForUpdatingDto privilegeForUpdatingDto = JsonUtils.convertBodyToObject(body, PrivilegeForUpdatingDto.class);
+        privilegeMapper.updateEntity(privilegeTargetted, privilegeForUpdatingDto);
         ServiceUtils.PrivilegeService.normalizePrivilegeName(privilegeTargetted);
+        privilegeRepository.save(privilegeTargetted);
         return privilegeMapper.toDto(privilegeTargetted);
     }
 

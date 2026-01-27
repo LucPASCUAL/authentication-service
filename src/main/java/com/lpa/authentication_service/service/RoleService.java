@@ -8,8 +8,8 @@ import com.lpa.authentication_service.exception.role.RoleNotFoundException;
 import com.lpa.authentication_service.model.dto.SuccessRemovalDto;
 import com.lpa.authentication_service.model.dto.role.PrivilegesToAssociate;
 import com.lpa.authentication_service.model.dto.role.RoleDto;
+import com.lpa.authentication_service.model.dto.role.RoleForUpdatingDto;
 import com.lpa.authentication_service.model.dto.role.RoleToCreateDto;
-import com.lpa.authentication_service.model.dto.role.RoleToUpdateDto;
 import com.lpa.authentication_service.model.entity.Privilege;
 import com.lpa.authentication_service.model.entity.Role;
 import com.lpa.authentication_service.model.mapper.RoleMapper;
@@ -92,21 +92,39 @@ public class RoleService {
       * Updates an existing role. <br />
       * Only the fields present in the request body will be updated.
       *
-      * @param body a map representing the JSON request body
+      * @param roleForUpdatingDto the {@link RoleForUpdatingDto} used for the update
       * @param id   the id of the {@link Role} entity to update
       * @return the updated role as a {@link RoleDto}
-      * @throws ResponseBodyIsEmptyException if the request body is empty
       * @throws RoleNotFoundException   if the role doesn't exist
       */
-    @Transactional
-    public RoleDto updateRole(Map<String, Object> body, Long id) throws ResponseBodyIsEmptyException, RoleNotFoundException {
+    public RoleDto updateRole(RoleForUpdatingDto roleForUpdatingDto, Long id) throws RoleNotFoundException {
+        Role roleTargetted = roleRepository.findById(id)
+                .orElseThrow(() -> new RoleNotFoundException(id));
+        roleMapper.updateEntity(roleTargetted, roleForUpdatingDto);
+        ServiceUtils.RoleService.normalizeRoleName(roleTargetted);
+        roleRepository.save(roleTargetted);
+        return roleMapper.toDto(roleTargetted);
+    }
+
+    /**
+     * Updates an existing role partially. <br />
+     * Only the fields present in the request body will be updated.
+     *
+     * @param body a map representing the JSON request body
+     * @param id   the id of the {@link Role} entity to update
+     * @return the updated role as a {@link RoleDto}
+     * @throws ResponseBodyIsEmptyException if the request body is empty
+     * @throws RoleNotFoundException   if the role doesn't exist
+     */
+    public RoleDto updateRolePartially(Map<String, Object> body, Long id) throws ResponseBodyIsEmptyException, RoleNotFoundException {
         if (body.isEmpty())
             throw new ResponseBodyIsEmptyException();
         Role roleTargetted = roleRepository.findById(id)
                 .orElseThrow(() -> new RoleNotFoundException(id));
-        RoleToUpdateDto roleToUpdateDto = JsonUtils.convertBodyToObject(body, RoleToUpdateDto.class);
-        roleMapper.updateEntity(roleTargetted, roleToUpdateDto);
+        RoleForUpdatingDto roleForUpdatingDto = JsonUtils.convertBodyToObject(body, RoleForUpdatingDto.class);
+        roleMapper.updateEntity(roleTargetted, roleForUpdatingDto);
         ServiceUtils.RoleService.normalizeRoleName(roleTargetted);
+        roleRepository.save(roleTargetted);
         return roleMapper.toDto(roleTargetted);
     }
 

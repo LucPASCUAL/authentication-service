@@ -56,6 +56,7 @@ mvn test
     - `GET /api/role/search?id=&name=`: retrieve a role by `ìd`or `name`.
     - `POST /api/role`: create a new role (`RoleToCreateDto`).
     - `PUT /api/role/{id}`: update a role
+    - `PATCH /api/role/{id}`: update a role partially
     - `DELETE /api/role/{id}`: delete a role
     - `POST /api/role/{id}/privileges`: associate privileges with a role (`PrivilegesToAssociate`)
     
@@ -65,6 +66,7 @@ mvn test
      - `GET /api/privilege/search?id=&name=`: retrieve a privilege by `ìd`or `name`.
      - `POST /api/privilege`: create a new privilege (`PrivilegeToCreateDto`).
      - `PUT /api/privilege/{id}`: update a privilege
+     - `PATCH /api/role/{id}`: update a privilege partially
      - `DELETE /api/privilege/{id}`: delete a privilege
     
  4. `GlobalExceptionHandler`

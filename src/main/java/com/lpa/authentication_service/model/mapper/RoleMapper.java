@@ -1,8 +1,8 @@
 package com.lpa.authentication_service.model.mapper;
 
 import com.lpa.authentication_service.model.dto.role.RoleDto;
+import com.lpa.authentication_service.model.dto.role.RoleForUpdatingDto;
 import com.lpa.authentication_service.model.dto.role.RoleToCreateDto;
-import com.lpa.authentication_service.model.dto.role.RoleToUpdateDto;
 import com.lpa.authentication_service.model.entity.Role;
 import com.lpa.authentication_service.service.RoleService;
 import org.mapstruct.*;
@@ -35,21 +35,22 @@ public interface RoleMapper {
     Role toEntity(RoleToCreateDto roleToCreateDto);
 
     /**
-      * The method is used to update a {@link Role} entity with {@link RoleToUpdateDto} DTO (used in the {@link RoleService#updateRole(Map, Long)} method)<br />
+      * The method is used to update a {@link Role} entity with {@link RoleForUpdatingDto} DTO (used in the {@link RoleService#updateRolePartially(Map, Long)} method)<br />
       * <ul>
       *     <li>properties null in DTO will be ignored</li>
       *      <li>{@code name} property will only be updated if it's not {@code null} or {@code blank}, using the {@link #isNameValid(String)} condition</li>
       * </ul>
+      * We need the named condition because Java Bean Validation is no longer accessible here
       *
       * @param role the {@link Role} to update
-      * @param roleToUpdateDto the {@link RoleToUpdateDto} used for the update
+      * @param roleForUpdatingDto the {@link RoleForUpdatingDto} used for the update
       */
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(
             source = "name",
             target = "name",
             conditionQualifiedByName = "isNameValid")
-    void updateEntity(@MappingTarget Role role, RoleToUpdateDto roleToUpdateDto);
+    void updateEntity(@MappingTarget Role role, RoleForUpdatingDto roleForUpdatingDto);
 
     /**
       *

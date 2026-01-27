@@ -8,6 +8,7 @@ import com.lpa.authentication_service.exception.role.RoleNotFoundException;
 import com.lpa.authentication_service.model.dto.SuccessRemovalDto;
 import com.lpa.authentication_service.model.dto.role.PrivilegesToAssociate;
 import com.lpa.authentication_service.model.dto.role.RoleDto;
+import com.lpa.authentication_service.model.dto.role.RoleForUpdatingDto;
 import com.lpa.authentication_service.model.dto.role.RoleToCreateDto;
 import com.lpa.authentication_service.service.RoleService;
 import com.lpa.authentication_service.utils.ControllerUtils;
@@ -80,22 +81,40 @@ public class RoleController {
     }
 
     /**
-      * Updates an existing role.<br />
-      * We use a {@link Map} because we don't want to send a request to the database
-      * when the JSON body is empty
-      *
-      * @param body request body containing fields to use for the update
-      * @param id   the ID of the role to be updated
-      * @return {@link ResponseEntity} containing the updated {@link RoleDto}
-      * @throws ResponseBodyIsEmptyException if the request body is empty
-      * @throws RoleNotFoundException        if the role doesn't exist
-      */
+     * Updates an existing role.<br />
+     * We use a {@link Map} because we don't want to send a request to the database
+     * when the JSON body is empty
+     *
+     * @param roleForUpdatingDto the {@link RoleForUpdatingDto} used for the update
+     * @param id   the ID of the role to be updated
+     * @return {@link ResponseEntity} containing the updated {@link RoleDto}
+     * @throws RoleNotFoundException  if the role doesn't exist
+     */
     @PutMapping("/{id}")
-    public ResponseEntity<RoleDto> updateRole(@RequestBody Map<String, Object> body, @PathVariable Long id)
-            throws ResponseBodyIsEmptyException, RoleNotFoundException {
-        RoleDto roleDto = roleService.updateRole(body, id);
+    public ResponseEntity<RoleDto> updateRole(@RequestBody @Valid RoleForUpdatingDto roleForUpdatingDto, @PathVariable Long id)
+            throws RoleNotFoundException {
+        RoleDto roleDto = roleService.updateRole(roleForUpdatingDto, id);
         return ResponseEntity.ok(roleDto);
     }
+
+    /**
+     * Updates an existing role.<br />
+     * We use a {@link Map} because we don't want to send a request to the database
+     * when the JSON body is empty
+     *
+     * @param body request body containing fields to use for the update
+     * @param id   the ID of the role to be partially updated
+     * @return {@link ResponseEntity} containing the updated {@link RoleDto}
+     * @throws ResponseBodyIsEmptyException if the request body is empty
+     * @throws RoleNotFoundException        if the role doesn't exist
+     */
+    @PatchMapping("/{id}")
+    public ResponseEntity<RoleDto> updateRolePartially(@RequestBody Map<String, Object> body, @PathVariable Long id)
+            throws ResponseBodyIsEmptyException, RoleNotFoundException {
+        RoleDto roleDto = roleService.updateRolePartially(body, id);
+        return ResponseEntity.ok(roleDto);
+    }
+
 
     /**
       * Deletes an existing role.
@@ -114,7 +133,7 @@ public class RoleController {
     @PostMapping("/{id}/privileges")
     public ResponseEntity<RoleDto> addPrivileges(@PathVariable Long id,
                                                  @RequestBody @Valid PrivilegesToAssociate privilegesToAssociateDto)
-            throws ResponseBodyIsEmptyException, RoleNotFoundException, PrivilegeNotFoundException, PrivilegeAlreadyAssociatedException {
+            throws RoleNotFoundException, PrivilegeNotFoundException, PrivilegeAlreadyAssociatedException {
         RoleDto roleDto = roleService.addPrivileges(privilegesToAssociateDto, id);
         return ResponseEntity.ok(roleDto);
     }

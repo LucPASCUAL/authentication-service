@@ -58,7 +58,7 @@ mvn test
     - `PUT /api/role/{id}`: update a role
     - `PATCH /api/role/{id}`: update a role partially
     - `DELETE /api/role/{id}`: delete a role
-    - `POST /api/role/{id}/privileges`: associate privileges with a role (`PrivilegesToAssociate`)
+    - `PATCH /api/role/{id}/privileges`: associate privileges with a role (`PrivilegesToAssociate`)
     
  3. `PrivilegeController`
     Manages privileges.

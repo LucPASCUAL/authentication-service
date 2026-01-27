@@ -130,7 +130,7 @@ public class RoleController {
         return ResponseEntity.ok(successRemovalDto);
     }
 
-    @PostMapping("/{id}/privileges")
+    @PatchMapping("/{id}/privileges")
     public ResponseEntity<RoleDto> addPrivileges(@PathVariable Long id,
                                                  @RequestBody @Valid PrivilegesToAssociate privilegesToAssociateDto)
             throws RoleNotFoundException, PrivilegeNotFoundException, PrivilegeAlreadyAssociatedException {
